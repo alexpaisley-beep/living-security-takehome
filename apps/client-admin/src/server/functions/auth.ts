@@ -38,11 +38,13 @@ export const loginAdmin = createServerFn({ method: "POST" })
 			throw new Error("Access denied. Admin or moderator role required.");
 		}
 
-		// Store admin session in cookie
+		// Store admin session in cookie, including the API-issued gRPC token so
+		// we forward it verbatim rather than minting our own.
 		await setAdminSessionData({
 			userId: loginResponse.userId,
 			username: validateResponse.username,
 			role: role as "admin" | "moderator",
+			grpcToken: loginResponse.sessionToken,
 		});
 
 		return { success: true, userId: loginResponse.userId, role };

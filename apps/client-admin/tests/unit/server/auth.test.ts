@@ -112,6 +112,7 @@ describe("Admin Auth Server Functions", () => {
 				userId: "user-123",
 				username: "adminuser",
 				role: "admin",
+				grpcToken: "session-token-123",
 			});
 		});
 

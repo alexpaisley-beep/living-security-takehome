@@ -4,6 +4,9 @@ export interface AdminSessionData {
 	userId: string;
 	username: string;
 	role: "admin" | "moderator";
+	// API-issued gRPC token, stored and forwarded verbatim. The client never
+	// mints tokens, so it cannot assert its own role to the API.
+	grpcToken: string;
 }
 
 // Session secret - in production, use environment variable
