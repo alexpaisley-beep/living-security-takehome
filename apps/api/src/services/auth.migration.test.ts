@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db, schema } from "../db";
@@ -13,9 +13,7 @@ const { users } = schema;
  * with such credentials can still log in and are transparently upgraded.
  */
 function legacySha256(password: string): string {
-	return createHash("sha256")
-		.update(password + "salt")
-		.digest("hex");
+	return createHash("sha256").update(`${password}salt`).digest("hex");
 }
 
 async function insertLegacyUser(email: string, password: string) {

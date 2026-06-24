@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "crypto";
+import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 // scrypt cost parameters. N=16384 keeps per-login cost in the low-ms range
 // while remaining memory-hard enough to make offline brute force expensive.
@@ -30,7 +30,7 @@ export function generateId(): string {
  */
 function legacyHash(password: string): string {
 	const hash = createHash("sha256");
-	hash.update(password + "salt");
+	hash.update(`${password}salt`);
 	return hash.digest("hex");
 }
 
