@@ -3,6 +3,11 @@ import { useSession } from "@tanstack/react-start/server";
 export interface SessionData {
 	userId: string;
 	username: string;
+	// The API-issued gRPC session token. Minted and signed by the API server
+	// (claims derived from the database), stored here in the sealed httpOnly
+	// cookie and forwarded verbatim to the API. The client never mints tokens,
+	// so it cannot assert its own userId/role.
+	grpcToken: string;
 }
 
 // Session secret - in production, use environment variable

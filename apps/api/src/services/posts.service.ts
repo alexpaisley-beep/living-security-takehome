@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { processMentions } from "./mentions.service";
+import { enrichPostsWithCounts } from "./post-enrichment";
 import { generateId } from "./utils";
 
 const { posts, users, likes, comments } = schema;
@@ -181,14 +182,7 @@ export async function getPosts(options: GetPostsOptions = {}) {
 		.limit(limit)
 		.offset(offset);
 
-	const postsWithCounts = await Promise.all(
-		result.map(async (post) => {
-			const counts = await getPostCounts(post.id, options.userId);
-			return { ...post, ...counts };
-		}),
-	);
-
-	return postsWithCounts;
+	return enrichPostsWithCounts(result, options.userId);
 }
 
 export async function getUserPosts(username: string, userId?: string) {
@@ -216,12 +210,5 @@ export async function getUserPosts(username: string, userId?: string) {
 		.where(eq(posts.authorId, user.id))
 		.orderBy(desc(posts.createdAt));
 
-	const postsWithCounts = await Promise.all(
-		result.map(async (post) => {
-			const counts = await getPostCounts(post.id, userId);
-			return { ...post, ...counts };
-		}),
-	);
-
-	return postsWithCounts;
+	return enrichPostsWithCounts(result, userId);
 }

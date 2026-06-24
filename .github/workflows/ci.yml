@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Only rebuild/test packages affected by the diff and their dependents.
+  TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  TURBO_SCM_HEAD: ${{ github.sha }}
+
+jobs:
+  validate:
+    name: Validate (typecheck, lint, unit tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so Turbo can diff against the base for --affected.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # 1. Install dependencies (fails fast on lockfile drift).
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Steps below run fail-fast (Turbo stops on first failure) and only touch
+      # packages affected by the PR diff and their dependents.
+      # 2. Typecheck
+      - name: Typecheck
+        run: pnpm exec turbo run typecheck --affected
+
+      # 3. Lint
+      - name: Lint
+        run: pnpm exec turbo run lint --affected
+
+      # 4. Unit tests
+      - name: Unit tests
+        run: pnpm exec turbo run test --affected
+
+      # 5. Build
+      - name: Build
+        run: pnpm exec turbo run build --affected
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    needs: validate
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm --filter @chirp/client-user exec playwright install --with-deps chromium
+
+      - name: Prepare database
+        working-directory: apps/api
+        run: |
+          pnpm run db:generate
+          pnpm run db:migrate
+          pnpm run db:seed
+
+      # The root test:e2e script builds, boots the API, waits for /health,
+      # then runs Playwright (which boots the user app via its webServer).
+      - name: Run E2E tests
+        run: pnpm run test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/client-user/playwright-report
+          retention-days: 7

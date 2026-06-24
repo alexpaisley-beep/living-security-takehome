@@ -22,10 +22,18 @@
 			"recommended": true,
 			"correctness": {
 				"noUnusedVariables": "error",
-				"noUnusedImports": "error"
+				"noUnusedImports": "error",
+				"useExhaustiveDependencies": "warn"
 			},
 			"suspicious": {
-				"noExplicitAny": "warn"
+				"noExplicitAny": "warn",
+				"noAssignInExpressions": "warn"
+			},
+			"complexity": {
+				"noUselessFragments": "warn"
+			},
+			"a11y": {
+				"useSemanticElements": "warn"
 			},
 			"style": {
 				"useConst": "error",

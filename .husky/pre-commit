@@ -1,0 +1,2 @@
+# Validate staged files quickly: format + lint only what's changed.
+pnpm exec lint-staged
