@@ -13,6 +13,7 @@ import {
 } from "@chirp/proto";
 import { Server, ServerCredentials } from "@grpc/grpc-js";
 import { adaptService } from "@protobuf-ts/grpc-backend";
+import { instrument } from "../lib/observability";
 import { adminHandler } from "./handlers/admin.handler";
 import { authHandler } from "./handlers/auth.handler";
 import { bookmarksHandler } from "./handlers/bookmarks.handler";
@@ -28,18 +29,25 @@ import { usersHandler } from "./handlers/users.handler";
 export function startGrpcServer(port: number): Promise<Server> {
 	const server = new Server();
 
-	// Register all service handlers
-	server.addService(...adaptService(AuthService, authHandler));
-	server.addService(...adaptService(PostsService, postsHandler));
-	server.addService(...adaptService(CommentsService, commentsHandler));
-	server.addService(...adaptService(LikesService, likesHandler));
-	server.addService(...adaptService(FollowsService, followsHandler));
-	server.addService(...adaptService(FeedService, feedHandler));
-	server.addService(...adaptService(SearchService, searchHandler));
-	server.addService(...adaptService(UsersService, usersHandler));
-	server.addService(...adaptService(AdminService, adminHandler));
-	server.addService(...adaptService(NotificationsService, notificationsHandler));
-	server.addService(...adaptService(BookmarksService, bookmarksHandler));
+	// Register all service handlers, each wrapped with request-level tracing,
+	// structured logging and unified error mapping.
+	server.addService(...adaptService(AuthService, instrument("AuthService", authHandler)));
+	server.addService(...adaptService(PostsService, instrument("PostsService", postsHandler)));
+	server.addService(
+		...adaptService(CommentsService, instrument("CommentsService", commentsHandler)),
+	);
+	server.addService(...adaptService(LikesService, instrument("LikesService", likesHandler)));
+	server.addService(...adaptService(FollowsService, instrument("FollowsService", followsHandler)));
+	server.addService(...adaptService(FeedService, instrument("FeedService", feedHandler)));
+	server.addService(...adaptService(SearchService, instrument("SearchService", searchHandler)));
+	server.addService(...adaptService(UsersService, instrument("UsersService", usersHandler)));
+	server.addService(...adaptService(AdminService, instrument("AdminService", adminHandler)));
+	server.addService(
+		...adaptService(NotificationsService, instrument("NotificationsService", notificationsHandler)),
+	);
+	server.addService(
+		...adaptService(BookmarksService, instrument("BookmarksService", bookmarksHandler)),
+	);
 
 	return new Promise((resolve, reject) => {
 		server.bindAsync(`0.0.0.0:${port}`, ServerCredentials.createInsecure(), (error, boundPort) => {
